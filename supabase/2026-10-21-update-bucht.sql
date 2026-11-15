@@ -59,11 +59,15 @@ begin
     'day', to_char(d, 'YYYY-MM-DD'),
     'today', to_char(public.app_today(), 'YYYY-MM-DD'),
     'me', public.app_member_json(me),
+    -- Status des Zieltags; ohne Eintrag gilt ein früheres "away" (nicht auf der Insel) weiter, bis es jemand ändert
     'members', coalesce((
       select jsonb_agg(public.app_member_json(m) || jsonb_build_object('attendance',
-               case when a.status is null then null
-                    else jsonb_build_object('status', a.status, 'updatedAt', a.updated_at) end) order by m.id)
-      from public.members m left join public.attendance a on a.member_id = m.id and a.day = d
+               case when a.status is not null then jsonb_build_object('status', a.status, 'updatedAt', a.updated_at)
+                    when prev.status = 'away' then jsonb_build_object('status', 'away', 'updatedAt', prev.updated_at, 'carried', true)
+                    else null end) order by m.id)
+      from public.members m
+      left join public.attendance a on a.member_id = m.id and a.day = d
+      left join lateral (select p.status, p.updated_at from public.attendance p where p.member_id = m.id and p.day < d order by p.day desc limit 1) prev on true
       where m.active), '[]'::jsonb),
     'meet', jsonb_build_object('time', v_time, 'proposedBy', v_time_by, 'bay', v_bay, 'bayBy', v_bay_by),
     'defaults', jsonb_build_object('time', public.app_default_meet_time(), 'bay', public.app_default_bay()),

@@ -17,7 +17,8 @@
 - Standard-Treffzeit/-Bucht: Admin-Einstellung in `settings` (api_admin_settings), Fallback 16:15/Binisafúa in SQL und config.js; DB speichert pro Tag nur Abweichungen (`day_settings`: Uhrzeit und Bucht je mit Vorschlagendem)
 - Eingaben: Bucht per Auswahlliste, Uhrzeit per nativem Zeitfeld (iOS-Rad); während ein Feld aktiv ist, wird nicht neu gerendert
 - Quallenmeldung überlagert die Berechnung (mind. rot); Empfehlung = niedrigste Stufe, Gleichstand → Reihenfolge in `BAYS`
-- Geolokation nur im Client; außerhalb der Bounding-Box ist „Ich komme“ gesperrt
+- Geolokation nur im Client; außerhalb der Bounding-Box ist „Ich komme“ gesperrt und der Status wird einmal pro Tag automatisch auf „away“ gesetzt (außer bei „no“)
+- „away“ gilt über Tage weiter: `app_state` übernimmt das letzte frühere „away“, solange am Zieltag kein Eintrag steht (`carried: true`); die Statistik schreibt es clientseitig fort
 - Ungelesene Pinnwand-Nachrichten: Badging API + Zähler am Tab
 - Zieltag: `app_target_day()` in SQL liefert morgen, sobald 1 h nach der Treffzeit (Standard 16:15 auch in SQL hinterlegt) vergangen ist; Status, Treffzeit, Bucht, Quallen und Wetterfenster folgen dem Zieltag
 - Status „maybe“ (Überraschung) als eigener Wert; Admin kann per `api_admin_attendance` den Status anderer setzen (Liste: Zieltag; Statistik-Kalender: beliebiger Tag, Nachtrag für Personen ohne Link)
@@ -43,7 +44,8 @@
 - [x] Status „Überraschung“ und Admin-Nachtrag eingespielt
 - [x] Standardwerte-Update eingespielt
 - [x] Foto-Update eingespielt
-- [ ] `supabase/2026-11-04-update-zeitschutz.sql` oder komplettes Schema ausführen (Schutz vor Tageswechsel, Korrektur heutiger Zeit)
+- [x] Zeitschutz-Update eingespielt
+- [ ] `supabase/2026-11-15-update-insel.sql` oder komplettes Schema ausführen („Nicht auf der Insel“ gilt weiter)
 - [x] Windsektoren nach Ortskenntnis gesetzt (2026-10-22): Mesquida E, Alcaufar SE, Binisafúa S, Son Bou S–W
 - [ ] Open-Meteo live prüfen (aus der Entwicklungsumgebung gesperrt; lokal nur gemockt)
 - [ ] Nach erstem Betrieb Schwellen (12/24/48 h, 10 km/h, Abklingen 4/12 h) mit Erfahrung abgleichen
@@ -52,7 +54,7 @@
 ## Pfade
 - Frontend: `public/index.html`, `public/app.js`, `public/i18n.js`, `public/styles.css`, `public/sw.js`, `public/manifest.webmanifest`, `public/supabase-config.js`
 - Logik/Konfig: `public/lib/config.js`, `public/lib/ampel.js`, `public/lib/weather.js`, `public/lib/time.js`
-- Backend: `supabase/2026-10-21-schema.sql`, Updates: `supabase/2026-10-21-update-franzoesisch.sql`, `supabase/2026-10-21-update-bucht.sql`, `supabase/2026-10-21-update-historie.sql`, `supabase/2026-10-21-update-ueberraschung.sql`, `supabase/2026-10-27-update-standardwerte.sql`, `supabase/2026-10-28-update-fotos.sql`, `supabase/2026-11-04-update-zeitschutz.sql`
+- Backend: `supabase/2026-10-21-schema.sql`, Updates: `supabase/2026-10-21-update-franzoesisch.sql`, `supabase/2026-10-21-update-bucht.sql`, `supabase/2026-10-21-update-historie.sql`, `supabase/2026-10-21-update-ueberraschung.sql`, `supabase/2026-10-27-update-standardwerte.sql`, `supabase/2026-10-28-update-fotos.sql`, `supabase/2026-11-04-update-zeitschutz.sql`, `supabase/2026-11-15-update-insel.sql`
 - Skripte: `scripts/seed.mjs`, `scripts/dev-server.mjs`, `scripts/make-icons.mjs`, `scripts/weather-mock.mjs`
 - Tests: `test/ampel.test.mjs`, `test/api.test.mjs`, `test/_pg.mjs`
 - CI/Deploy: `.github/workflows/pages.yml`

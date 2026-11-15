@@ -1,11 +1,11 @@
 // Schwimmgrüppchen – Frontend (ohne Framework, ES-Module). Backend: Supabase-RPC, Wetter: Open-Meteo direkt.
-import { STRINGS, makeT, LANGS } from "./i18n.js?v=2.10.0";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js?v=2.10.0";
-import { BAYS, DEFAULT_MEET_TIME, DEFAULT_BAY, ISLAND_BOUNDS, WEATHER_REFRESH_MINUTES } from "./lib/config.js?v=2.10.0";
-import { loadWeather } from "./lib/weather.js?v=2.10.0";
-import { localParts } from "./lib/time.js?v=2.10.0";
-import { buildXlsx } from "./lib/xlsx.js?v=2.10.0";
-import { renderHelp } from "./help.js?v=2.10.0";
+import { STRINGS, makeT, LANGS } from "./i18n.js?v=2.11.0";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js?v=2.11.0";
+import { BAYS, DEFAULT_MEET_TIME, DEFAULT_BAY, ISLAND_BOUNDS, WEATHER_REFRESH_MINUTES } from "./lib/config.js?v=2.11.0";
+import { loadWeather } from "./lib/weather.js?v=2.11.0";
+import { localParts } from "./lib/time.js?v=2.11.0";
+import { buildXlsx } from "./lib/xlsx.js?v=2.11.0";
+import { renderHelp } from "./help.js?v=2.11.0";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const LS = {
@@ -195,10 +195,21 @@ function requestLocation() {
       const { latitude: la, longitude: lo } = pos.coords;
       S.onIsland = la >= b.latMin && la <= b.latMax && lo >= b.lonMin && lo <= b.lonMax;
       render();
+      if (S.onIsland === false) autoAway();
     },
     () => { S.onIsland = null; render(); },
     { timeout: 10000, maximumAge: 10 * 60 * 1000 }
   );
+}
+
+/** Ortung außerhalb Menorcas: Status einmal pro Tag automatisch auf "Nicht auf der Insel" setzen (nicht bei "komme nicht"). */
+function autoAway() {
+  const st = S.state; if (!st || !token) return;
+  const mine = st.members.find((m) => m.id === st.me.id)?.attendance?.status ?? "open";
+  if (mine === "away" || mine === "no") return;
+  if (LS.get("autoAwayDay") === st.day) return;
+  LS.set("autoAwayDay", st.day);
+  act("api_attendance", { p_status: "away" }).then(() => toast(t("autoAway"))).catch(() => {});
 }
 
 // ---------- Rendering ----------
@@ -291,6 +302,18 @@ function computeStats(h) {
     let anyYes = false;
     for (const e of d.entries) { const m = byMember.get(e.m); if (!m) continue; m[e.s] = (m[e.s] ?? 0) + 1; m.days[d.day] = e.s; if (e.s === "yes") { anyYes = true; totalYes++; } }
     if (anyYes) swimDays++;
+  }
+  // "Nicht auf der Insel" gilt weiter, bis ein anderer Status gesetzt wird (auch für Tage ohne Eintrag)
+  {
+    const from = new Date(`${h.from}T12:00:00Z`), to = new Date(`${h.to}T12:00:00Z`);
+    for (const m of byMember.values()) {
+      let last = null;
+      for (let d = from; d <= to; d = new Date(d.getTime() + 86400000)) {
+        const key = d.toISOString().slice(0, 10);
+        if (m.days[key]) last = m.days[key];
+        else if (last === "away") { m.days[key] = "away"; m.away++; }
+      }
+    }
   }
   const members = [...byMember.values()].filter((m) => m.active || m.yes + m.no + m.away + m.maybe > 0);
   members.sort((a, b) => b.yes - a.yes || (b.yes / (swimDays || 1)) - (a.yes / (swimDays || 1)) || a.name.localeCompare(b.name, "de"));

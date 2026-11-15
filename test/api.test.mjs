@@ -127,6 +127,28 @@ test("admin attendance: Status für andere setzen, auch für vergangene Tage; nu
   await db.exec(readFileSync(new URL("../supabase/2026-10-21-update-ueberraschung.sql", import.meta.url), "utf8"));
 });
 
+test("away bleibt über Tage bestehen, bis ein anderer Status gesetzt wird; Update-Skript läuft", async () => {
+  // Zieltag-Zeile von Monika entfernen, ein 'away' an einem früheren Tag setzen
+  await rpc(db, "api_admin_attendance", { p_token: K, p_member_id: 2, p_status: "open", p_day: null });
+  await rpc(db, "api_admin_attendance", { p_token: K, p_member_id: 2, p_status: "away", p_day: "2026-01-10" });
+  let s = await rpc(db, "api_state", { p_token: K });
+  let mon = s.members.find((m) => m.id === 2);
+  assert.equal(mon.attendance.status, "away"); assert.equal(mon.attendance.carried, true);
+  // Späteres 'yes' an einem anderen früheren Tag beendet das Weitergelten
+  await rpc(db, "api_admin_attendance", { p_token: K, p_member_id: 2, p_status: "yes", p_day: "2026-01-11" });
+  s = await rpc(db, "api_state", { p_token: K }); assert.equal(s.members.find((m) => m.id === 2).attendance, null);
+  // Erneut away, dann eigener Status am Zieltag gewinnt
+  await rpc(db, "api_admin_attendance", { p_token: K, p_member_id: 2, p_status: "away", p_day: "2026-01-12" });
+  s = await rpc(db, "api_attendance", { p_token: M, p_status: "maybe" });
+  mon = s.members.find((m) => m.id === 2); assert.equal(mon.attendance.status, "maybe"); assert.equal(mon.attendance.carried, undefined);
+  const { readFileSync } = await import("node:fs");
+  await db.exec(readFileSync(new URL("../supabase/2026-11-15-update-insel.sql", import.meta.url), "utf8"));
+  // aufräumen
+  await rpc(db, "api_admin_attendance", { p_token: K, p_member_id: 2, p_status: "open", p_day: "2026-01-10" });
+  await rpc(db, "api_admin_attendance", { p_token: K, p_member_id: 2, p_status: "open", p_day: "2026-01-11" });
+  await rpc(db, "api_admin_attendance", { p_token: K, p_member_id: 2, p_status: "open", p_day: "2026-01-12" });
+});
+
 test("admin settings: Standardzeit und -bucht setzen, Validierung, nur Admin; Update-Skript läuft", async () => {
   let s = await rpc(db, "api_state", { p_token: K });
   assert.deepEqual(s.defaults, { time: "16:15", bay: "binisafua" });
