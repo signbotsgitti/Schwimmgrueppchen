@@ -15,6 +15,7 @@ Push-Nachrichten, keine Statistik.
 > **Hinweis zum Ablageort:** Dieser Ordner entstand im Repo `Schwimmgrueppchen`, weil die Sitzung kein neues
 > Repo anlegen durfte. Er ist vollständig eigenständig: Inhalt dieses Ordners in ein neues Repo `hausputz`
 > kopieren (inklusive `.github/`), dann gilt die Anleitung unten 1:1. Die Workflows laufen erst im eigenen Repo.
+> Umzug Schritt für Schritt: `docs/2026-12-03-UMZUG-neues-Repo.md`.
 
 ## Schnellstart (lokal, ohne Supabase)
 
@@ -119,7 +120,7 @@ prüfen, ob „Supabase wachhalten“ noch aktiv ist (siehe Schritt 4).
 - Erledigungen sind ein Protokoll; Rückgängig löscht die letzte, dann gilt die vorherige. Erledigen hebt eine
   Verschiebung auf. Kein Erledigt-Datum in der Zukunft.
 
-## Annahmen (siehe Auftrag, von Kai noch nicht bestätigt)
+## Annahmen (Stand 2026-12-03; offen sind noch A5, A7, A8)
 
 - **A1** (bestätigt) Übergreifende Bauteile (Fenster, Böden, Türen …) gelten einmal für „Ganze Wohnung“, nicht je Raum.
 - **A2** (bestätigt, angepasst) Im Wohnzimmer gibt es keine Vorhänge: „Vorhänge waschen“ nur Schlafzimmer, „Polster
@@ -134,17 +135,20 @@ prüfen, ob „Supabase wachhalten“ noch aktiv ist (siehe Schritt 4).
 
 Weitere Annahmen aus der Umsetzung:
 
-- **A9** Die Zuständigkeit wird allgemein für N aktive Personen berechnet: dran ist die anwesende Person, deren letzte
+- **A16** (bestätigt) Startmontag = Montag der laufenden Woche beim ersten SQL-Lauf, Startperson Kai.
+- **A17** (bestätigt) Neues Repo `hausputz`, App-URL `https://signbotsgitti.github.io/hausputz/`.
+
+- **A9** (bestätigt) Die Zuständigkeit wird allgemein für N aktive Personen berechnet: dran ist die anwesende Person, deren letzte
   Zuständigkeit am längsten zurückliegt. Für zwei Personen ergibt das genau die Regel aus dem Auftrag.
-- **A10** „Offen seit“ zeigt das ursprüngliche Fälligkeitsdatum.
-- **A11** Verschieben ist nur für Bauteile möglich, die diese Woche fällig sind; „verschoben bis“ = nächster Montag.
+- **A10** (bestätigt) „Offen seit“ zeigt das ursprüngliche Fälligkeitsdatum.
+- **A11** (bestätigt) Verschieben ist nur für Bauteile möglich, die diese Woche fällig sind; „verschoben bis“ = nächster Montag.
   Der Zähler „n× verschoben“ bleibt auch nach dem Erledigen als Hinweis erhalten.
-- **A12** Die App rechnet mit dem Gerätedatum in Europe/Berlin; die Datenbank prüft nur „nicht in der Zukunft“.
-- **A13** Deaktivierte Personen werden nicht mehr eingeplant; ihre Erledigungen bleiben sichtbar. Sich selbst kann man
+- **A12** (bestätigt) Die App rechnet mit dem Gerätedatum in Europe/Berlin; die Datenbank prüft nur „nicht in der Zukunft“.
+- **A13** (bestätigt) Deaktivierte Personen werden nicht mehr eingeplant; ihre Erledigungen bleiben sichtbar. Sich selbst kann man
   nicht deaktivieren.
-- **A14** Abgeschlossene Wochen schreibt die App beim Laden fest (Funktion `api_freeze_weeks`); beide Geräte kommen
+- **A14** (bestätigt) Abgeschlossene Wochen schreibt die App beim Laden fest (Funktion `api_freeze_weeks`); beide Geräte kommen
   zum selben Ergebnis, bereits festgeschriebene Wochen werden nie überschrieben.
-- **A15** Schriften (Limelight, Josefin Sans) kommen von Google Fonts und werden vom Service Worker gecacht; ohne Netz
+- **A15** (bestätigt) Schriften (Limelight, Josefin Sans) kommen von Google Fonts und werden vom Service Worker gecacht; ohne Netz
   beim allerersten Start greifen Systemschriften.
 
 ## Startdaten
