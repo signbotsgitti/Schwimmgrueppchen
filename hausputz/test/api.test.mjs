@@ -40,7 +40,10 @@ test("Token-Prüfung: ungültig, unbekannt, deaktiviert", async () => {
   assert.equal(state.settings.start_person_id, state.me.id);
   assert.match(state.settings.start_monday, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(state.rooms[0].is_whole_home);
-  assert.ok(state.items.every((i) => i.turnus === null));
+  assert.ok(state.items.every((i) => i.turnus && i.turnus.n > 0), "alle Startbauteile haben einen Turnus");
+  assert.deepEqual(state.items.find((i) => i.name === "Müll runterbringen").turnus, { n: 3, unit: "days" });
+  assert.equal(state.items.filter((i) => i.name === "Vorhänge waschen").length, 1);
+  assert.ok(state.items.some((i) => i.name === "Matratze und Rahmen saugen"));
   // Einladen und deaktivieren
   const inv = await rpc(db, "api_invite", { p_token: tok, p_name: "Christina" });
   assert.match(inv.token, /^[0-9a-f]{32}$/);
@@ -62,8 +65,8 @@ test("Erledigen, bearbeiten, rückgängig, verschieben", async () => {
   const d = await today(db);
   let st = await rpc(db, "api_state", { p_token: tok });
   const item = st.items.find((i) => i.name === "Böden saugen");
-  st = await rpc(db, "api_save_item", { p_token: tok, p_id: item.id, p_name: item.name, p_room_id: item.room_id, p_turnus_n: 1, p_turnus_unit: "weeks" });
-  assert.deepEqual(st.items.find((i) => i.id === item.id).turnus, { n: 1, unit: "weeks" });
+  st = await rpc(db, "api_save_item", { p_token: tok, p_id: item.id, p_name: item.name, p_room_id: item.room_id, p_turnus_n: 2, p_turnus_unit: "weeks" });
+  assert.deepEqual(st.items.find((i) => i.id === item.id).turnus, { n: 2, unit: "weeks" });
 
   // Verschieben nur auf kommenden Montag
   await assert.rejects(rpc(db, "api_postpone", { p_token: tok, p_item_id: item.id, p_until: "2020-01-06" }), (e) => e.status === 400);

@@ -35,8 +35,11 @@ Kosten: 0 €. Alles läuft im Browser.
 1. https://supabase.com/dashboard → „New project“, Name z. B. `hausputz`, Region `Central EU (Frankfurt)`.
    Das Datenbank-Passwort wird in der App nicht gebraucht.
 2. „SQL Editor“ → „New query“ → kompletten Inhalt von `supabase/2026-12-03-schema.sql` einfügen → „Run“.
-   Das Skript ist idempotent (mehrfach ausführbar) und legt beim ersten Lauf an: Kai, die Räume, alle Bauteile ohne
-   Turnus und die Einstellungen (Startmontag = Montag der laufenden Woche, Startperson Kai).
+   Das Skript ist idempotent (mehrfach ausführbar) und legt beim ersten Lauf an: Kai, die Räume, alle Bauteile mit
+   Start-Turnus (Tabelle unten) und die Einstellungen (Startmontag = Montag der laufenden Woche, Startperson Kai).
+   Da noch keine Erledigung eingetragen ist, gelten alle Bauteile zunächst als sofort fällig. Tipp: In der ersten Woche
+   je Bauteil entweder erledigen oder unter „Bauteile“ → Bauteil → „Anderes Datum / andere Person“ das letzte
+   tatsächliche Datum eintragen; danach rechnet alles normal weiter.
 3. Kontrolle: „Table Editor“ → `persons` zeigt Kai.
 
 ### 2. Projekt-URL und öffentlichen Schlüssel in `config.js` eintragen
@@ -118,12 +121,14 @@ prüfen, ob „Supabase wachhalten“ noch aktiv ist (siehe Schritt 4).
 
 ## Annahmen (siehe Auftrag, von Kai noch nicht bestätigt)
 
-- **A1** Übergreifende Bauteile (Fenster, Böden, Türen …) gelten einmal für „Ganze Wohnung“, nicht je Raum.
-- **A2** „Vorhänge waschen“ je einmal für Wohnen und Schlafzimmer, „Polster saugen“ nur Wohnen.
-- **A3** Startdaten ohne Turnus; Kai trägt die Turnusse in der App ein.
-- **A4** Nach einer Abwesenheit ist die zurückgekehrte Person als Nächste dran.
+- **A1** (bestätigt) Übergreifende Bauteile (Fenster, Böden, Türen …) gelten einmal für „Ganze Wohnung“, nicht je Raum.
+- **A2** (bestätigt, angepasst) Im Wohnzimmer gibt es keine Vorhänge: „Vorhänge waschen“ nur Schlafzimmer, „Polster
+  saugen“ nur Wohnen, zusätzlich „Matratze und Rahmen saugen“ im Schlafzimmer.
+- **A3** (bestätigt, angepasst) Die Startdaten haben sinnvolle Start-Turnusse (Tabelle unten); Kai passt sie in der
+  App an.
+- **A4** (bestätigt) Nach einer Abwesenheit ist die zurückgekehrte Person als Nächste dran.
 - **A5** Eine Woche zählt ab vier fehlenden Tagen als abwesend.
-- **A6** Sind beide weg, laufen die Fristen weiter.
+- **A6** (bestätigt) Sind beide weg, laufen die Fristen weiter.
 - **A7** Erledigungen als Protokoll, sichtbar nur die letzte.
 - **A8** Das Repo ist öffentlich (GitHub Free).
 
@@ -141,6 +146,28 @@ Weitere Annahmen aus der Umsetzung:
   zum selben Ergebnis, bereits festgeschriebene Wochen werden nie überschrieben.
 - **A15** Schriften (Limelight, Josefin Sans) kommen von Google Fonts und werden vom Service Worker gecacht; ohne Netz
   beim allerersten Start greifen Systemschriften.
+
+## Startdaten
+
+| Raum | Bauteil | Start-Turnus |
+|---|---|---|
+| Ganze Wohnung | Staubwischen · Böden saugen | 1 Woche |
+| Ganze Wohnung | Böden wischen | 2 Wochen |
+| Ganze Wohnung | Fensterbänke und Fensterrahmen · Fronten reinigen · Türen und Türgriffe · Lichtschalter · Spinnweben an der Decke | 4 Wochen |
+| Ganze Wohnung | Fenster · Sockelleisten · Heizkörper · Lampen | 3 Monate |
+| Wohnen | Polster saugen | 4 Wochen |
+| Schlafzimmer | Matratze und Rahmen saugen | 3 Monate |
+| Schlafzimmer | Vorhänge waschen | 6 Monate |
+| Badezimmer | Abflüsse reinigen | 4 Wochen |
+| WC | Spiegel | 1 Woche |
+| Küche | Müll runterbringen | 3 Tage |
+| Küche | Mülleimer | 2 Wochen |
+| Küche | Kühlschrank innen | 4 Wochen |
+| Küche | Schränke innen | 6 Monate |
+| Balkon | Möbel reinigen | 4 Wochen |
+| Balkon | Boden überarbeiten | 3 Monate |
+
+Diele, Büro und Flur haben noch keine eigenen Bauteile.
 
 ## Struktur
 

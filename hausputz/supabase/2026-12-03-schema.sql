@@ -376,7 +376,7 @@ grant execute on function
 to anon, authenticated;
 
 -- ---------------------------------------------------------------------
--- Startdaten (nur beim ersten Lauf): Kai, Räume, Bauteile ohne Turnus, Einstellungen
+-- Startdaten (nur beim ersten Lauf): Kai, Räume, Bauteile mit Start-Turnus, Einstellungen
 -- ---------------------------------------------------------------------
 do $$
 declare kai bigint; wh bigint; r record; monday date;
@@ -388,17 +388,23 @@ begin
   insert into public.rooms (name, sort) values ('Wohnen', 1), ('Schlafzimmer', 2), ('Diele', 3), ('Büro', 4), ('Flur', 5),
                                                ('Badezimmer', 6), ('WC', 7), ('Küche', 8), ('Balkon', 9);
 
-  insert into public.items (room_id, name, sort)
-  select wh, n, ord from unnest(array['Fenster', 'Fensterbänke und Fensterrahmen', 'Sockelleisten', 'Staubwischen', 'Fronten reinigen',
-    'Böden saugen', 'Böden wischen', 'Türen und Türgriffe', 'Lichtschalter', 'Heizkörper', 'Lampen', 'Spinnweben an der Decke']) with ordinality as t(n, ord);
+  -- Bauteile mit sinnvollen Start-Turnussen (in der App jederzeit änderbar). Ohne Erledigung gelten sie als sofort fällig.
   for r in select * from (values
-      ('Wohnen', 'Polster saugen'), ('Wohnen', 'Vorhänge waschen'), ('Schlafzimmer', 'Vorhänge waschen'),
-      ('Badezimmer', 'Abflüsse reinigen'), ('WC', 'Spiegel'),
-      ('Küche', 'Kühlschrank innen'), ('Küche', 'Schränke innen'), ('Küche', 'Mülleimer'), ('Küche', 'Müll runterbringen'),
-      ('Balkon', 'Boden überarbeiten'), ('Balkon', 'Möbel reinigen')) as v(room, item)
+      ('Ganze Wohnung', 'Fenster', 3, 'months'), ('Ganze Wohnung', 'Fensterbänke und Fensterrahmen', 4, 'weeks'),
+      ('Ganze Wohnung', 'Sockelleisten', 3, 'months'), ('Ganze Wohnung', 'Staubwischen', 1, 'weeks'),
+      ('Ganze Wohnung', 'Fronten reinigen', 4, 'weeks'), ('Ganze Wohnung', 'Böden saugen', 1, 'weeks'),
+      ('Ganze Wohnung', 'Böden wischen', 2, 'weeks'), ('Ganze Wohnung', 'Türen und Türgriffe', 4, 'weeks'),
+      ('Ganze Wohnung', 'Lichtschalter', 4, 'weeks'), ('Ganze Wohnung', 'Heizkörper', 3, 'months'),
+      ('Ganze Wohnung', 'Lampen', 3, 'months'), ('Ganze Wohnung', 'Spinnweben an der Decke', 4, 'weeks'),
+      ('Wohnen', 'Polster saugen', 4, 'weeks'),
+      ('Schlafzimmer', 'Vorhänge waschen', 6, 'months'), ('Schlafzimmer', 'Matratze und Rahmen saugen', 3, 'months'),
+      ('Badezimmer', 'Abflüsse reinigen', 4, 'weeks'), ('WC', 'Spiegel', 1, 'weeks'),
+      ('Küche', 'Kühlschrank innen', 4, 'weeks'), ('Küche', 'Schränke innen', 6, 'months'),
+      ('Küche', 'Mülleimer', 2, 'weeks'), ('Küche', 'Müll runterbringen', 3, 'days'),
+      ('Balkon', 'Boden überarbeiten', 3, 'months'), ('Balkon', 'Möbel reinigen', 4, 'weeks')) as v(room, item, n, unit)
   loop
-    insert into public.items (room_id, name, sort)
-    values ((select id from public.rooms where name = r.room), r.item, coalesce((select max(sort) + 1 from public.items), 1));
+    insert into public.items (room_id, name, turnus_n, turnus_unit, sort)
+    values ((select id from public.rooms where name = r.room), r.item, r.n, r.unit, coalesce((select max(sort) + 1 from public.items), 1));
   end loop;
 
   -- Startmontag = Montag der laufenden Woche, Startperson = Kai
